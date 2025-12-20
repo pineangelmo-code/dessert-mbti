@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>甜點王國 MBTI 冒險日記</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    backgroundImage: {
+                        'stripes-pink': 'linear-gradient(45deg, #f472b6 25%, #f688bb 25%, #f688bb 50%, #f472b6 50%, #f472b6 75%, #f688bb 75%, #f688bb 100%)',
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+        
+        /* 載入動畫樣式 */
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #FFFBEB;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+            font-family: sans-serif;
+            color: #d97706;
+        }
+    </style>
+</head>
+<body class="bg-amber-50">
+
+    <div id="root">
+        <div id="loading-screen">
+            <div class="text-4xl mb-4 animate-bounce">🍰</div>
+            <div class="font-bold tracking-widest">正在前往甜點王國...</div>
+        </div>
+    </div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
+        import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+        import { 
+            Crown, Sparkles, Sword, Heart, User, Ghost, 
+            Map, Gift, Clock, Cat, ArrowRight, RotateCcw,
+            Users, Star, BookOpen, Palette, Gem, Briefcase, Zap, HeartHandshake, CheckCircle, Edit3
+        } from 'https://esm.sh/lucide-react@0.292.0';
+
+        // --- 數據資料 ---
+        const characters = [
+          { id: 'princess', name: '夢幻公主', icon: <Crown className="w-8 h-8 text-pink-500" />, desc: '充滿好奇心與愛' },
+          { id: 'prince', name: '勇敢王子', icon: <Sword className="w-8 h-8 text-blue-500" />, desc: '守護正義與和平' },
+          { id: 'witch', name: '神秘女巫', icon: <Sparkles className="w-8 h-8 text-purple-500" />, desc: '擁有直覺與魔法' },
+          { id: 'king', name: '威嚴國王', icon: <User className="w-8 h-8 text-yellow-600" />, desc: '統籌大局與秩序' },
+          { id: 'hunter', name: '森林獵人', icon: <Ghost className="w-8 h-8 text-green-600" />, desc: '敏銳觀察與行動' },
+          { id: 'cat', name: '傲嬌貓咪', icon: <Cat className="w-8 h-8 text-orange-400" />, desc: '自由隨性與獨立' },
+        ];
+
+        const questions = [
+          { id: 1, dimension: 'EI', scenario: '冒險剛開始，城門口正在舉辦迎賓舞會，你的能量來源是？', options: [{ text: '外部互動：立刻衝進舞池，透過與人交流來獲得能量！', value: 'E' }, { text: '主動參與：雖然不一定跳舞，但喜歡在人群中感受熱鬧氛圍。', value: 'E' }, { text: '內部觀察：站在旁邊觀察大家，享受自己的內心世界。', value: 'I' }, { text: '獨處充電：覺得有點耗能，想要找個安靜的地方休息。', value: 'I' }], icon: <Gift className="w-12 h-12 text-pink-400" /> },
+          { id: 2, dimension: 'SN', scenario: '國王交給你一張尋寶圖，但上面只有模糊的詩句，你關注的是？', options: [{ text: '具體細節：這太抽象了，我需要更多具體的座標或地標。', value: 'S' }, { text: '現實應用：試著分析詩句中的關鍵字，對照現實地形尋找線索。', value: 'S' }, { text: '潛在含義：憑直覺！這首詩一定是在隱喻某種傳說中的場景。', value: 'N' }, { text: '未來可能性：閉上眼睛感受魔力的流動，想像它可能指向哪裡。', value: 'N' }], icon: <Map className="w-12 h-12 text-blue-400" /> },
+          { id: 3, dimension: 'TF', scenario: '隊伍中的小精靈因為失誤弄丟了糧食，正在自責哭泣，你的決策依據是？', options: [{ text: '邏輯分析：先盤點剩下的糧食，理性計算還能撐幾天，解決問題優先。', value: 'T' }, { text: '客觀事實：告訴他下次小心點，現在哭也沒用，趕快想補救方案。', value: 'T' }, { text: '情感連結：先遞給他一塊手帕，安慰他不要難過，大家一起想辦法。', value: 'F' }, { text: '價值導向：輕輕抱住他，告訴他「沒關係，夥伴的感受比糧食重要」。', value: 'F' }], icon: <Heart className="w-12 h-12 text-red-400" /> },
+          { id: 4, dimension: 'JP', scenario: '距離終點還有三天路程，你會如何安排生活方式？', options: [{ text: '井然有序：詳細列出每天要走的公里數和休息點，喜歡掌控進度。', value: 'J' }, { text: '結構化：大概規劃一下早中晚的進度，確保不會延遲。', value: 'J' }, { text: '彈性開放：看當天體力和天氣決定走多遠，不喜歡被計畫綁死。', value: 'P' }, { text: '隨遇而安：隨意走走，說不定路上會遇到更有趣的支線任務！', value: 'P' }], icon: <Clock className="w-12 h-12 text-purple-400" /> },
+          { id: 5, dimension: 'EI', scenario: '終於抵達旅店休息，哪種方式讓你感到最放鬆？', options: [{ text: '社交連結：在大廳跟其他冒險者交換情報，聽聽別人的故事。', value: 'E' }, { text: '團體活動：揪團玩桌遊，熱熱鬧鬧地度過晚上。', value: 'E' }, { text: '個人空間：回到房間，躺在床上看一本喜歡的魔法書。', value: 'I' }, { text: '深度獨處：一個人去外面散散步，享受寧靜的星空與對話。', value: 'I' }], icon: <Star className="w-12 h-12 text-yellow-400" /> },
+          { id: 6, dimension: 'SN', scenario: '品嚐了傳說中的「星空蛋糕」，朋友問你口感，你的描述風格是？', options: [{ text: '五感體驗：蛋糕體很濕潤，中間夾著酸甜的莓果醬，甜度適中。', value: 'S' }, { text: '事實陳述：這用料很實在，吃得出來是高級的鮮奶油，溫度剛好。', value: 'S' }, { text: '聯想比喻：這味道就像是初戀的感覺，酸酸甜甜又帶著一絲遺憾。', value: 'N' }, { text: '抽象概念：彷彿整個人漂浮在宇宙中，看見了銀河在嘴裡爆發！', value: 'N' }], icon: <Sparkles className="w-12 h-12 text-indigo-400" /> },
+          { id: 7, dimension: 'TF', scenario: '遇到兩條岔路，隊員們意見不合吵了起來，你會怎麼做？', options: [{ text: '追求真理：列出兩條路的優缺點分析，投票表決，選擇最合理的。', value: 'T' }, { text: '原則至上：誰的邏輯比較合理就聽誰的，不能感情用事。', value: 'T' }, { text: '追求和諧：試著調解氣氛，找出一個大家都能接受的折衷方案。', value: 'F' }, { text: '同理他人：先安撫大家的情緒，避免傷了和氣比選哪條路更重要。', value: 'F' }], icon: <Users className="w-12 h-12 text-green-400" /> },
+          { id: 8, dimension: 'JP', scenario: '突然發現一個隱藏的地下城，但進去可能會延誤原本的行程...', options: [{ text: '按部就班：不行，我們有任務在身，不能隨意更改計畫。', value: 'J' }, { text: '目標導向：除非確定能很快回來，否則還是按原定路線走。', value: 'J' }, { text: '靈活變通：機會難得！馬上修改行程進去探險，反正路是人走出來的。', value: 'P' }, { text: '享受過程：計畫就是拿來打破的，現在開心比較重要！', value: 'P' }], icon: <BookOpen className="w-12 h-12 text-orange-400" /> },
+          { id: 9, dimension: 'EI', scenario: '如果可以獲得一種魔法能力，你希望是？', options: [{ text: '影響力：呼風喚雨，能夠領導大家並改變環境。', value: 'E' }, { text: '社交力：在任何場合都能如魚得水，掌握全場氣氛。', value: 'E' }, { text: '洞察力：隱形斗篷，在需要時可以隨時消失，默默觀察一切。', value: 'I' }, { text: '防護力：絕對防護罩，創造一個沒人能打擾的安靜空間。', value: 'I' }], icon: <Cat className="w-12 h-12 text-gray-500" /> },
+          { id: 10, dimension: 'SN', scenario: '要學習一個新的魔法咒語，你習慣的學習方式是？', options: [{ text: '循序漸進：給我詳細的步驟說明書，我一步一步跟著做。', value: 'S' }, { text: '模仿實作：看老師示範一遍標準動作，然後反覆練習直到熟練。', value: 'S' }, { text: '掌握原理：告訴我這個魔法的核心概念，我自己領悟怎麼用。', value: 'N' }, { text: '嘗試錯誤：直接試著唸唸看！在失敗中尋找靈感與新規律。', value: 'N' }], icon: <Briefcase className="w-12 h-12 text-rose-400" /> },
+          { id: 11, dimension: 'TF', scenario: '朋友穿了一件不太適合他的新裝備問你意見，你會？', options: [{ text: '誠實回饋：實話實說：「這防禦力太低了，而且會影響敏捷度。」', value: 'T' }, { text: '解決方案：直接建議他換一件：「我覺得另一件更適合你的戰鬥風格。」', value: 'T' }, { text: '委婉表達：委婉地說：「這件很有特色，但好像上次那件更帥氣？」', value: 'F' }, { text: '支持鼓勵：只要他喜歡就好，大力稱讚：「很有你的風格！」', value: 'F' }], icon: <HeartHandshake className="w-12 h-12 text-teal-400" /> },
+          { id: 12, dimension: 'JP', scenario: '冒險結束了，整理行李時你會？', options: [{ text: '歸納整理：把所有東西分類收納，整整齊齊地放進背包。', value: 'J' }, { text: '清單確認：檢查清單，確認沒有遺漏任何物品。', value: 'J' }, { text: '隨性收納：全部塞進去，反正拉鍊拉得起來就好。', value: 'P' }, { text: '保留空間：留一些空間，說不定回程還會買紀念品！', value: 'P' }], icon: <CheckCircle className="w-12 h-12 text-cyan-400" /> }
+        ];
+
+        const dessertResults = {
+          'ISTJ': { name: '經典多層次蛋糕', emoji: '🍰', desc: '【物流師】實事求是、重視傳統與秩序。你就像經典蛋糕，層次分明且結構穩固。', compatible: ['ESFP', 'ESTP'], luckyItem: '復古懷錶', color: '海軍藍 #000080', strengths: ['專注細節', '邏輯清晰', '極度可靠', '遵守承諾'], careers: ['會計師', '公務員', '系統管理員', '法官'], guide: '製作千層蛋糕需要耐心，按部就班才能堆疊出完美的高度。' },
+          'ISFJ': { name: '暖心熱蘋果派', emoji: '🥧', desc: '【守衛者】溫暖、盡責且體貼。你像熱蘋果派一樣給人安全感。', compatible: ['ESFP', 'ESTP'], luckyItem: '手寫日記本', color: '米白色 #F5F5DC', strengths: ['體貼入微', '耐心極佳', '忠誠度高', '善於傾聽'], careers: ['護理師', '幼教老師', '行政助理', '社工'], guide: '剛出爐的派最溫暖，記得在照顧別人時，也要給自己留一塊甜甜的派。' },
+          'INFJ': { name: '抹茶千層蛋糕', emoji: '🍵', desc: '【提倡者】深沉、理想主義且富有洞察力。你像抹茶千層般內涵豐富。', compatible: ['ENTP', 'ENFP'], luckyItem: '紫水晶項鍊', color: '鼠尾草綠 #9DC183', strengths: ['洞察力強', '富有同理心', '堅持理想', '善於規劃'], careers: ['心理諮商師', '作家', '藝術家', 'NGO'], guide: '抹茶的微苦是為了襯托回甘，你的深思熟慮讓世界更有韻味。' },
+          'INTJ': { name: '黑巧克力慕斯', emoji: '🍫', desc: '【建築師】獨立、富有戰略眼光。你像黑巧克力慕斯般高冷且濃郁。', compatible: ['ENFP', 'ENTP'], luckyItem: '金屬鋼筆', color: '深紫色 #301934', strengths: ['戰略思考', '極度理性', '獨立自主', '追求完美'], careers: ['科學家', '軟體工程師', '戰略顧問', '金融分析師'], guide: '黑巧克力的高雅需要懂的人品嚐，保持獨特配方，無需為誰改變甜度。' },
+          'ISTP': { name: '手作解構起司塔', emoji: '🧀', desc: '【鑑賞家】冷靜、理性且靈活。你像解構甜點般打破框架。', compatible: ['ESTJ', 'ESFJ'], luckyItem: '多功能工具組', color: '冷灰色 #808080', strengths: ['危機處理', '實事求是', '適應力強', '手巧心細'], careers: ['工程師', '急診室醫師', '飛行員', '技師'], guide: '解構是為了創新，隨時準備好打破食譜，創造屬於你的驚喜風味。' },
+          'ISFP': { name: '繽紛馬卡龍', emoji: '🍬', desc: '【探險家】溫和、敏感且極具美感。你像馬卡龍般精緻多彩。', compatible: ['ESFJ', 'ESTJ'], luckyItem: '水彩畫具', color: '粉彩色 #FFB7B2', strengths: ['藝術美感', '溫和友善', '活在當下', '包容性強'], careers: ['設計師', '插畫家', '獸醫', '廚師'], guide: '馬卡龍的裙邊是藝術的展現，盡情揮灑色彩，讓生活像甜點櫃般繽紛。' },
+          'INFP': { name: '夢幻雲朵棉花糖', emoji: '☁️', desc: '【調停者】理想主義、忠於價值觀。你像棉花糖般柔軟純真。', compatible: ['ENFJ', 'ENTJ'], luckyItem: '捕夢網', color: '天空藍 #87CEEB', strengths: ['想像力豐富', '真誠善良', '價值觀堅定', '善解人意'], careers: ['編輯', '音樂家', '心理學家', '圖書館員'], guide: '棉花糖在口中融化的溫柔，是你對這世界的善意，請繼續保有這份純真。' },
+          'INTP': { name: '分子料理冰淇淋', emoji: '🧪', desc: '【邏輯學家】好奇、客觀且熱愛理論。你像分子料理般充滿實驗精神。', compatible: ['ENTJ', 'ESTJ'], luckyItem: '益智魔方', color: '電光藍 #7DF9FF', strengths: ['邏輯分析', '創新思維', '客觀冷靜', '求知慾強'], careers: ['程式設計師', '數學家', '哲學家', '研究員'], guide: '冰淇淋的分子結構很迷人，但別忘了在融化前享受當下的美味。' },
+          'ESTP': { name: '跳跳糖聖代', emoji: '🍨', desc: '【企業家】大膽、直接且行動力強。你像跳跳糖般充滿刺激。', compatible: ['ISFJ', 'ISTJ'], luckyItem: '運動墨鏡', color: '亮橘色 #FF4500', strengths: ['行動力強', '幽默風趣', '觀察敏銳', '解決問題'], careers: ['創業家', '業務經理', '消防員', '運動員'], guide: '跳跳糖的刺激是你的招牌，盡情在舌尖上跳舞，讓生活充滿驚奇的口感。' },
+          'ESFP': { name: '彩虹水果軟糖', emoji: '🍭', desc: '【表演者】熱情、友善且喜愛社交。你像彩虹軟糖般散發快樂。', compatible: ['ISFJ', 'ISTJ'], luckyItem: '藍芽音響', color: '鮮黃色 #FFFF00', strengths: ['熱情洋溢', '樂觀積極', '社交能手', '審美佳'], careers: ['演員', '活動企劃', '公關', '幼教老師'], guide: '軟糖的Q彈代表你的韌性，把快樂像糖粉一樣撒向周圍的人吧！' },
+          'ENFP': { name: '驚喜杯子蛋糕', emoji: '🧁', desc: '【競選者】熱情、富有想像力且善於交際。你像驚喜杯子蛋糕般多變。', compatible: ['INTJ', 'INFJ'], luckyItem: '拍立得相機', color: '珊瑚紅 #FF7F50', strengths: ['創意無限', '熱情感染力', '適應力強', '善於溝通'], careers: ['記者', '廣告創意', '行銷經理', '演講者'], guide: '杯子蛋糕的裝飾永遠不嫌多，盡情發揮創意，你的熱情是最好的糖霜。' },
+          'ENTP': { name: '辣椒巧克力', emoji: '🌶️', desc: '【辯論家】機智、大膽且喜愛智力挑戰。你像辣椒巧克力般獨特辛辣。', compatible: ['INFJ', 'INTJ'], luckyItem: '搞怪襪子', color: '洋紅色 #FF00FF', strengths: ['反應靈敏', '勇於創新', '口才極佳', '策略分析'], careers: ['律師', '企業顧問', '創業家', '政治家'], guide: '辣椒與巧克力的衝擊，證明了反差也是一種美，繼續挑戰味蕾的極限吧！' },
+          'ESTJ': { name: '方正水果塔', emoji: '🧇', desc: '【總經理】具備管理能力、果斷且依循規則。你像水果塔般結構完美。', compatible: ['ISFP', 'ISTP'], luckyItem: '電子手帳', color: '森林綠 #228B22', strengths: ['組織力強', '意志堅定', '講求效率', '領導風範'], careers: ['高階主管', '軍官', '專案經理', '銀行家'], guide: '水果塔的塔皮必須堅固，你的原則是團隊的支柱，撐起了所有的美好。' },
+          'ESFJ': { name: '綜合手工餅乾禮盒', emoji: '🍪', desc: '【執政官】極度熱心、盡責且重視合作。你像餅乾禮盒般樂於分享。', compatible: ['ISFP', 'ISTP'], luckyItem: '香氛蠟燭', color: '暖棕色 #C4A484', strengths: ['樂於助人', '重視和諧', '責任感重', '善於合作'], careers: ['教師', '醫療人員', '人資主管', '活動召集人'], guide: '餅乾禮盒的意義在於分享，你的付出就像奶油香氣，溫暖了每個角落。' },
+          'ENFJ': { name: '華麗雙層婚禮蛋糕', emoji: '🎂', desc: '【主人公】充滿魅力、激勵人心且利他。你像婚禮蛋糕般凝聚目光。', compatible: ['INFP', 'ISFP'], luckyItem: '精緻胸針', color: '勃根地紅 #800020', strengths: ['領袖魅力', '極具說服力', '同理心強', '激勵他人'], careers: ['NGO領袖', '公關經理', '銷售總監', '政治家'], guide: '華麗的蛋糕是為了慶祝，你的存在就是為了凝聚大家，共享甜蜜時刻。' },
+          'ENTJ': { name: '金箔歌劇院蛋糕', emoji: '🍮', desc: '【指揮官】大膽、富有想像力且意志堅定。你像歌劇院蛋糕般氣場強大。', compatible: ['INFP', 'INTP'], luckyItem: '名片夾', color: '曜石黑 #1A1A1A', strengths: ['決策果斷', '戰略眼光', '自信強大', '效率至上'], careers: ['CEO', '企業家', '投資銀行家', '管理顧問'], guide: '金箔代表著追求卓越，不要畏懼展現你的野心，你就是最耀眼的焦點。' }
+        };
+
+        function DessertKingdomApp() {
+          const [stage, setStage] = useState('start');
+          const [selectedChar, setSelectedChar] = useState(null);
+          const [userName, setUserName] = useState('');
+          const [currentQIndex, setCurrentQIndex] = useState(0);
+          const [answers, setAnswers] = useState({ E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 });
+          const [finalMBTI, setFinalMBTI] = useState('');
+
+          const startAdventure = () => { resetGame(); setStage('character'); };
+          const handleSelectChar = (char) => { setSelectedChar(char); setStage('nameInput'); };
+          const handleNameSubmit = (e) => { e.preventDefault(); if (userName.trim()) setStage('quiz'); };
+          const handleAnswer = (value) => {
+            setAnswers(prev => ({ ...prev, [value]: prev[value] + 1 }));
+            if (currentQIndex < questions.length - 1) setCurrentQIndex(prev => prev + 1);
+            else calculateResult(value);
+          };
+          const calculateResult = (lastValue) => {
+            const finalAnswers = { ...answers, [lastValue]: answers[lastValue] + 1 };
+            const E_I = finalAnswers.E >= finalAnswers.I ? 'E' : 'I';
+            const S_N = finalAnswers.S >= finalAnswers.N ? 'S' : 'N';
+            const T_F = finalAnswers.T >= finalAnswers.F ? 'T' : 'F';
+            const J_P = finalAnswers.J >= finalAnswers.P ? 'J' : 'P';
+            setFinalMBTI(`${E_I}${S_N}${T_F}${J_P}`);
+            setStage('result');
+          };
+          const resetGame = () => {
+            setStage('start'); setSelectedChar(null); setUserName('');
+            setCurrentQIndex(0); setAnswers({ E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 });
+            setFinalMBTI('');
+          };
+
+          // --- UI 元件 ---
+          const bgStyle = "min-h-screen bg-amber-50 font-sans flex flex-col items-center justify-center p-4 selection:bg-pink-200";
+          const patternStyle = { backgroundImage: 'radial-gradient(#d1d5db 2px, transparent 2px)', backgroundSize: '24px 24px' };
+
+          if (stage === 'start') {
+            return (
+              <div className={bgStyle} style={patternStyle}>
+                <div className="bg-white/90 backdrop-blur-sm p-8 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.12)] max-w-md w-full border-4 border-white ring-4 ring-pink-100 flex flex-col items-center">
+                  <div className="mb-6 flex justify-center -space-x-4">
+                    <div className="w-16 h-16 bg-pink-100 rounded-full flex items-center justify-center shadow-md z-10 text-3xl">🏰</div>
+                    <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center shadow-md z-20 text-3xl -mt-2">🍰</div>
+                    <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center shadow-md z-10 text-3xl">✨</div>
+                  </div>
+                  <h1 className="text-3xl font-black text-slate-700 mb-2 tracking-wider">甜點王國</h1>
+                  <h2 className="text-xl font-bold text-pink-500 mb-6">MBTI 冒險日記</h2>
+                  <p className="text-slate-500 mb-8 leading-relaxed text-center font-medium">搭乘熱氣球前往夢幻島嶼...<br/>尋找屬於你的靈魂甜點！</p>
+                  <button onClick={startAdventure} className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-6 rounded-full shadow-lg transform transition hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2">Check In 開始登機 <ArrowRight size={20} /></button>
+                </div>
+              </div>
+            );
+          }
+
+          if (stage === 'character') {
+            return (
+              <div className={bgStyle} style={patternStyle}>
+                <h2 className="text-2xl font-bold text-slate-700 mb-2 bg-white/80 px-6 py-2 rounded-full shadow-sm backdrop-blur">選擇你的護照頭像</h2>
+                <p className="text-slate-500 mb-6 font-medium">你會是哪種冒險家呢？</p>
+                <div className="grid grid-cols-2 gap-4 max-w-md w-full">
+                  {characters.map((char) => (
+                    <button key={char.id} onClick={() => handleSelectChar(char)} className="bg-white p-4 rounded-[1.5rem] shadow-sm border-4 border-transparent hover:border-pink-300 hover:shadow-xl transition flex flex-col items-center space-y-2 group relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-full h-2 bg-slate-100"></div>
+                      <div className="bg-slate-50 p-3 rounded-full group-hover:bg-pink-100 transition duration-300 transform group-hover:rotate-6">{char.icon}</div>
+                      <div className="text-slate-700 font-bold">{char.name}</div>
+                      <div className="text-xs text-slate-400 font-medium">{char.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+
+          if (stage === 'nameInput') {
+            return (
+              <div className={bgStyle} style={patternStyle}>
+                <div className="bg-white p-8 rounded-[2rem] shadow-xl max-w-xs w-full border-4 border-slate-100 flex flex-col items-center">
+                  <div className="bg-indigo-100 p-4 rounded-full mb-4">{selectedChar.icon}</div>
+                  <h2 className="text-xl font-bold text-slate-700 mb-1">你好，{selectedChar.name}！</h2>
+                  <p className="text-slate-500 mb-6 text-sm">請在護照上簽下你的名字</p>
+                  <form onSubmit={handleNameSubmit} className="w-full">
+                    <div className="relative mb-6">
+                      <input type="text" value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="輸入你的暱稱..." className="w-full bg-slate-50 border-2 border-slate-200 text-slate-700 text-center text-lg font-bold rounded-xl py-3 px-4 focus:outline-none focus:border-pink-400 focus:bg-white transition placeholder:text-slate-300" autoFocus />
+                      <div className="absolute right-3 top-3.5 text-slate-300"><Edit3 size={18} /></div>
+                    </div>
+                    <button type="submit" disabled={!userName.trim()} className="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-slate-300 text-white font-bold py-3 px-6 rounded-xl shadow-md transition transform active:scale-95">出發冒險！</button>
+                  </form>
+                </div>
+              </div>
+            );
+          }
+
+          if (stage === 'quiz') {
+            const question = questions[currentQIndex];
+            return (
+              <div className={bgStyle} style={{ backgroundColor: '#f0f9ff', backgroundImage: 'radial-gradient(#bae6fd 2px, transparent 2px)' }}>
+                <div className="w-full max-w-lg mb-4 flex justify-between items-center px-2">
+                  <span className="bg-white/50 px-3 py-1 rounded-full text-xs font-bold text-slate-500 backdrop-blur">第 {currentQIndex + 1} 關</span>
+                  <div className="flex gap-1">{[...Array(3)].map((_, i) => <div key={i} className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-pink-400' : 'bg-slate-300'}`}></div>)}</div>
+                </div>
+                <div className="w-full max-w-lg h-4 bg-white border-2 border-slate-200 rounded-full mb-6 overflow-hidden p-[2px]">
+                  <div className="h-full bg-stripes-pink rounded-full transition-all duration-500 ease-out" style={{ width: `${((currentQIndex + 1) / questions.length) * 100}%`, backgroundImage: 'linear-gradient(45deg, #f472b6 25%, #f688bb 25%, #f688bb 50%, #f472b6 50%, #f472b6 75%, #f688bb 75%, #f688bb 100%)', backgroundSize: '20px 20px' }}></div>
+                </div>
+                <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] w-full max-w-lg relative overflow-hidden">
+                  <div className="flex flex-col items-center mb-6">
+                    <div className="bg-blue-50 p-4 rounded-full mb-4 border-4 border-blue-100">{selectedChar.icon}</div>
+                    <h3 className="text-lg md:text-xl font-bold text-slate-700 text-center leading-relaxed">{question.scenario}</h3>
+                  </div>
+                  <div className="space-y-3">
+                    {question.options.map((option, idx) => (
+                      <button key={idx} onClick={() => handleAnswer(option.value)} className="w-full text-left p-4 rounded-xl bg-slate-50 border-2 border-slate-100 hover:border-pink-400 hover:bg-pink-50 hover:shadow-md transition duration-200 text-slate-600 font-bold text-sm md:text-base group">
+                        <span className="inline-block w-6 text-pink-300 group-hover:text-pink-500 font-black mr-2">{['A', 'B', 'C', 'D'][idx]}.</span>{option.text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (stage === 'result' && finalMBTI) {
+            const result = dessertResults[finalMBTI];
+            return (
+              <div className="min-h-screen bg-[#FDF6E3] font-sans flex flex-col items-center p-4 selection:bg-yellow-200" style={{ backgroundImage: 'linear-gradient(45deg, #f7f3e8 25%, transparent 25%, transparent 75%, #f7f3e8 75%, #f7f3e8), linear-gradient(45deg, #f7f3e8 25%, transparent 25%, transparent 75%, #f7f3e8 75%, #f7f3e8)', backgroundPosition: '0 0, 10px 10px', backgroundSize: '20px 20px' }}>
+                <div className="bg-[#FFFDF5] rounded-[2.5rem] shadow-[0_12px_24px_rgba(149,157,165,0.2)] max-w-md w-full border-[8px] border-white overflow-hidden relative">
+                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-8 bg-pink-200/50 rotate-[-2deg] z-10 backdrop-blur-sm"></div>
+                  <div className="bg-[#FFFAF0] p-8 flex flex-col items-center relative border-b-4 border-dashed border-[#E6E6FA]">
+                    <div className="absolute top-6 left-6 bg-yellow-300 text-yellow-800 px-4 py-1.5 rounded-full text-sm font-black transform -rotate-2 shadow-sm border-2 border-white">{userName || '冒險者'}</div>
+                    <div className="absolute top-6 right-6"><div className="bg-white p-2 rounded-full shadow-sm border border-slate-100">{selectedChar.icon}</div></div>
+                    <div className="mt-8 mb-4 relative">
+                      <div className="absolute inset-0 bg-yellow-200 rounded-full blur-xl opacity-50"></div>
+                      <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center shadow-inner border-4 border-[#FFF5E1] relative z-10">
+                        <div className="text-7xl filter drop-shadow-md cursor-pointer transform hover:scale-110 transition">{result.emoji}</div>
+                      </div>
+                    </div>
+                    <div className="bg-[#8B5E3C] text-[#FFFDF5] px-6 py-2 rounded-2xl text-lg font-black tracking-widest mb-2 shadow-[2px_2px_0px_rgba(0,0,0,0.1)]">{result.name}</div>
+                    <div className="text-slate-400 font-bold text-sm tracking-widest uppercase">— {finalMBTI} —</div>
+                  </div>
+                  <div className="p-6 md:p-8 space-y-6">
+                    <div className="bg-white p-5 rounded-2xl border-2 border-[#F0E6D2] shadow-sm relative">
+                      <div className="absolute -top-3 left-6 bg-[#F0E6D2] px-3 py-0.5 rounded-t-lg text-xs font-bold text-[#8B5E3C]">性格圖鑑</div>
+                      <p className="text-[#6B5B4E] leading-relaxed text-sm font-medium">{result.desc}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-[#E6E6FA] p-1 rounded-2xl shadow-inner">
+                        <div className="bg-white/60 h-full p-3 rounded-xl flex flex-col items-center text-center border border-white/50">
+                          <div className="bg-white p-2 rounded-full mb-2 shadow-sm text-purple-400"><Gem size={20} /></div>
+                          <div className="text-[10px] text-slate-400 font-bold uppercase mb-1">Lucky Item</div>
+                          <div className="text-sm font-bold text-slate-700">{result.luckyItem}</div>
+                        </div>
+                      </div>
+                      <div className="bg-[#D1F2EB] p-1 rounded-2xl shadow-inner">
+                        <div className="bg-white/60 h-full p-3 rounded-xl flex flex-col items-center text-center border border-white/50">
+                          <div className="bg-white p-2 rounded-full mb-2 shadow-sm text-teal-400"><Palette size={20} /></div>
+                          <div className="text-[10px] text-slate-400 font-bold uppercase mb-1">Power Color</div>
+                          <div className="text-sm font-bold text-slate-700">{result.color.split(' ')[0]}</div>
+                          <div className="w-12 h-2 rounded-full mt-1 border border-black/10" style={{ backgroundColor: result.color.split(' ')[1] }}></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                       <h3 className="text-xs font-black text-[#A89F91] uppercase tracking-wider flex items-center gap-1 ml-1"><Zap size={14} /> 天賦技能</h3>
+                      <div className="flex flex-wrap gap-2">{result.strengths.map((item, i) => <span key={i} className="bg-[#FFF8DC] text-[#8B4513] px-3 py-1.5 rounded-xl text-xs font-bold border-b-2 border-[#DEB887]">{item}</span>)}</div>
+                    </div>
+                    <div className="space-y-2">
+                       <h3 className="text-xs font-black text-[#A89F91] uppercase tracking-wider flex items-center gap-1 ml-1"><Briefcase size={14} /> 適合職業</h3>
+                      <div className="flex flex-wrap gap-2">{result.careers.map((item, i) => <span key={i} className="bg-[#E3F2FD] text-[#1565C0] px-3 py-1.5 rounded-xl text-xs font-bold border-b-2 border-[#BBDEFB]">{item}</span>)}</div>
+                    </div>
+                    <div className="bg-[#FFF5F7] rounded-2xl p-3 border-2 border-[#FFDEEB]">
+                       <h3 className="text-xs font-black text-[#D81B60] uppercase tracking-wider mb-3 flex items-center gap-1 ml-1"><Heart size={14} /> 最佳拍檔</h3>
+                      <div className="flex justify-center gap-4">
+                        {result.compatible.map((partnerType, idx) => {
+                           const partner = dessertResults[partnerType];
+                           return (
+                             <div key={idx} className="flex flex-col items-center bg-white p-2 rounded-xl shadow-sm border border-pink-100 w-28 relative overflow-hidden">
+                               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-3 bg-pink-100/50 rotate-45"></div>
+                               <div className="text-2xl mb-1">{partner.emoji}</div>
+                               <div className="text-[10px] font-bold text-slate-600 text-center leading-tight truncate w-full">{partner.name}</div>
+                               <div className="text-[9px] text-[#D81B60] font-bold mt-0.5 tracking-wider">{partnerType}</div>
+                             </div>
+                           )
+                        })}
+                      </div>
+                    </div>
+                    <div className="bg-[#F4FAEE] rounded-2xl p-5 border-2 border-[#E2EFD9] relative overflow-hidden">
+                      <div className="absolute -right-4 -top-4 w-16 h-16 bg-[#E2EFD9] rounded-full opacity-50"></div>
+                      <h3 className="text-xs font-black text-[#556B2F] uppercase tracking-wider mb-2 flex items-center gap-1 relative z-10"><Sparkles size={14} /> 甜點小貼士</h3>
+                      <p className="text-xs text-[#556B2F] font-medium leading-relaxed relative z-10">{result.guide}</p>
+                    </div>
+                    <div className="pt-2">
+                      <button onClick={resetGame} className="w-full bg-[#5D5C61] text-[#FFFDF5] font-bold py-3 px-6 rounded-2xl shadow-[0_4px_0_#373737] hover:shadow-[0_2px_0_#373737] hover:translate-y-[2px] transition flex items-center justify-center gap-2 text-sm"><RotateCcw size={18} /> 再玩一次</button>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-8 text-center text-[#A89F91] text-xs font-bold tracking-widest opacity-60">DESIGNED BY DESSERT KINGDOM</div>
+              </div>
+            );
+          }
+          return null;
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<DessertKingdomApp />);
+    </script>
+</body>
+</html>
